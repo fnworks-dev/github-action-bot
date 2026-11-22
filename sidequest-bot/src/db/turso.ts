@@ -23,7 +23,8 @@ interface RetryOptions {
  * Retry wrapper for database operations with exponential backoff.
  * Retries on SERVER_ERROR from Turso (transient issues).
  */
-const NETWORK_ERRORS = ['ECONNRESET', 'ETIMEDOUT', 'ECONNREFUSED', 'EPIPE', 'ENOTFOUND', 'EAI_AGAIN'];
+// UND_ERR_*: native fetch's own names for a dropped socket ("other side closed", 2026-11-22) and a connect timeout.
+const NETWORK_ERRORS = ['ECONNRESET', 'ETIMEDOUT', 'ECONNREFUSED', 'EPIPE', 'ENOTFOUND', 'EAI_AGAIN', 'UND_ERR_SOCKET', 'UND_ERR_CONNECT_TIMEOUT'];
 
 export async function retryWithBackoff<T>(
     fn: () => Promise<T>,

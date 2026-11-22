@@ -24,6 +24,18 @@ test('native fetch failures (code on error.cause) are retried too', async () => 
     assert.equal(result, 'ok');
 });
 
+test('Turso closing the socket under a query (native fetch "other side closed") is retried', async () => {
+    let calls = 0;
+    // The shape the 2026-11-22 15:18 run logged for insertJob.
+    const closed = Object.assign(new Error('other side closed'), { name: 'SocketError', code: 'UND_ERR_SOCKET' });
+    const result = await retryWithBackoff(async () => {
+        if (++calls === 1) throw new TypeError('fetch failed', { cause: closed });
+        return 'ok';
+    }, opts);
+    assert.equal(result, 'ok');
+    assert.equal(calls, 2);
+});
+
 test('a real query error is not retried', async () => {
     let calls = 0;
     await assert.rejects(retryWithBackoff(async () => {
