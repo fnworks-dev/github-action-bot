@@ -7,7 +7,7 @@ const post = (id, hoursAgo) => ({ id, title: 't', selftext: '', author: 'a', per
 // Page n of two posts, the older one `hours` old, newest first like Reddit.
 const listing = (sub, n, hours) => ({ status: 200, body: '', posts: [post(`${sub}${n}a`, hours - 0.5), post(`${sub}${n}b`, hours)],
   more: `/svc/shreddit/community-more-posts/new/?name=${sub}&after=${n}` });
-const wall = (status, body = '') => ({ status, posts: [], more: null, body });
+const wall = (status, body = '', hdr = '') => ({ status, posts: [], more: null, body, hdr });
 const answers = {
   quiet: (n) => listing('quiet', n, 30), // one page covers a day
   busy: (n) => listing('busy', n, n * 4), // 4 h a page: two cover the 6 h
@@ -17,7 +17,7 @@ const answers = {
   dead: () => wall(502),
   broken: () => wall(200, '<html><body>a new layout</body></html>'),
   throws: () => { throw new Error('Runtime.evaluate: timed out'); },
-  tail429: (n) => (n === 1 ? listing('tail429', 1, 1) : wall(429, '<html><title>Too Many Requests</title></html>')),
+  tail429: (n) => (n === 1 ? listing('tail429', 1, 1) : wall(429, '<html><title>Too Many Requests</title></html>', 'retry-after=60')),
 };
 export const loadProfiles = () => ({ 'reddit-scraper': {} });
 export class Browser {

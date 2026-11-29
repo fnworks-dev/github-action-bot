@@ -55,7 +55,9 @@ export const page = (path) => `(async () => {
     is_self: ['text', 'multi_media', 'poll'].includes(p.getAttribute('post-type')), over_18: p.hasAttribute('nsfw'),
   }));
   const more = doc.querySelector('faceplate-partial[src*="more-posts"]')?.getAttribute('src') || null;
-  return { status: r.status, posts, more, body: posts.length ? '' : html.slice(0, 200000) };
+  // Why Reddit said no: retry-after / x-ratelimit-* (account quota vs IP throttle), logged with the error.
+  const hdr = [...r.headers].filter(([k]) => /retry-after|ratelimit/i.test(k)).map(([k, v]) => k + '=' + v).join(' ');
+  return { status: r.status, posts, more, hdr, body: posts.length ? '' : html.slice(0, 200000) };
 })()`;
 
 const out = { subs: {}, stopped: null };
@@ -113,7 +115,7 @@ async function main(subs) {
       if (r.posts.length || (posts.length && r.status === 200)) continue; // done, or the listing simply ended
       const kind = r.status === 429 ? 'rate limited' : classify(r.body);
       const text = r.body.replace(/<(style|script)[\s\S]*?<\/\1>|<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-      const error = r.error || `${kind}: HTTP ${r.status} ${text.slice(0, 160)}`;
+      const error = r.error || `${kind}: HTTP ${r.status}${r.hdr ? ` [${r.hdr}]` : ''} ${text.slice(0, 160)}`;
       console.error(`   browser r/${sub}${posts.length ? `, page after ${posts.length} posts` : ''}: ${error}`);
       // HTTP 200 without cards means Reddit changed the markup: status 0, so it counts against the channel.
       if (!posts.length) out.subs[sub] = { status: r.status === 200 ? 0 : r.status, error };

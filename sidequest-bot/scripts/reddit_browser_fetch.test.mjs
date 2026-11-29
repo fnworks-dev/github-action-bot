@@ -35,5 +35,6 @@ test('reads each New tab deep enough, keeps what it got, and stops when Reddit s
   assert.match(out.subs.broken.error, /HTTP 200 a new layout/);
   assert.match(out.subs.throws.error, /timed out/);
   assert.equal(out.stopped, 'rate limited at r/tail429');
+  assert.match(p.stderr.toString(), /tail429.*HTTP 429 \[retry-after=60\]/); // why Reddit said no
   assert.ok(!('after' in out.subs));
 });
