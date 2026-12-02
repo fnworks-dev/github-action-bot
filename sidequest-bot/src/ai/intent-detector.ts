@@ -211,7 +211,17 @@ export function keywordIntentCheck(title: string, content: string | null): Inten
         'qa',
         'sound designer',
         'audio engineer',
+        'sound engineer',
+        'mixing engineer',
+        'mastering engineer',
+        'podcast editor',
+        'podcast producer',
+        'audio editor',
+        'music producer',
         'composer',
+        'musician',
+        'beatmaker',
+        'foley artist',
     ];
 
     function hasRoleRequest(): boolean {

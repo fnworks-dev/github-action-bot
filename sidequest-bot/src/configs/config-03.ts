@@ -56,8 +56,11 @@ export const professions: Record<Profession, ProfessionConfig> = {
     audio: {
         name: 'Audio/Music',
         keywords: [
-            'sound designer', 'audio engineer', 'music composer', 'music producer',
-            'sound effects', 'game audio', 'looking for composer', 'need sound designer',
+            'sound designer', 'audio engineer', 'sound engineer', 'music composer', 'composer',
+            'music producer', 'mixing engineer', 'mastering engineer', 'audio mixing', 'mix and master',
+            'podcast editor', 'podcast editing', 'podcast producer', 'audio editor',
+            'sound effects', 'sfx', 'foley', 'game audio', 'beatmaker',
+            'looking for composer', 'need sound designer',
         ],
         subreddits: [
             'forhire',

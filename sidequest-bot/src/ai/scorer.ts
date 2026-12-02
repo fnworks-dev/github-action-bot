@@ -37,8 +37,8 @@ Professions:
 - voice-actor: voice over, narration, dubbing
 - video-editor: video editing, motion graphics, animation, VFX
 - writer: copywriting, content, technical, script writing
-- audio: sound design, music, mixing
-- qa: testing, QA
+- audio: sound design, music composition/production, audio engineering, mixing, mastering, podcast editing/production
+- qa: software, web, app, or game QA testing, bug reporting, playtesting, test automation (NOT manufacturing, factory, print, food, warehouse, or medical/lab QC)
 - virtual-assistant: admin, scheduling, inbox, data entry, bookkeeping, customer or chat support for a business (never adult-content "chatter" work; {vaRule})
 List the main profession first: the work the post mostly pays for. Add another only if the post also pays for that work as a
 separate role or deliverable; a skill that helps the main work doesn't count (a video editor who writes captions is ["video-editor"],
@@ -97,7 +97,7 @@ const BOARD_RULES = `
      name, W2/C2C, visa terms, "contingent on contract award");
    - "outside professions": business roles the professions above don't cover: marketing, SEO, sales, strategy, operations, management or leadership,
      legal or paralegal, finance (bookkeeping is virtual-assistant), HR, recruiting, medical or clinical, teaching, tutoring or mentoring, logistics, customer support management,
-     and lead, architect or principal roles that run a team or a client's systems;
+     manufacturing/factory/print/food/warehouse quality control ("Production QC"), and lead, architect or principal roles that run a team or a client's systems;
    - "AI training": training or evaluating AI (e.g. "bilingual expert $30-65/hr");
    - "location": limited to people in one country other than the US, or on-site outside the US;
    - "commission": paid mainly by commission; "unpaid trial": pay only after an unpaid trial;

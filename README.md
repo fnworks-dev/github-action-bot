@@ -70,7 +70,7 @@ This public repository is used to run GitHub Actions with unlimited free minutes
 
 All AI tasks (intent detection, categorization, analysis, summaries) use `sidequest-bot/src/ai/client.ts`:
 
-1. **Free OpenRouter models via LLM proxy** — `LLM_PROXY_MODELS` (default `openrouter/ernie-5.5-flash-preview:free,openrouter/particle-1:free`; shared 1000 req/day cap, then Gemini takes over)
+1. **Free OpenRouter models via LLM proxy** — `LLM_PROXY_MODELS` (default `openrouter/ernie-5.5-flash-preview:free,openrouter/nemotron-3-ultra-550b-a55b:free`; shared 1000 req/day cap, then Gemini takes over)
 2. **Gemini pool** (fallback) — model-major: for each model, try every key before moving on.
    - Keys: `GEMINI_API_KEYS` (comma-separated, one per Google project; free limits are per project) plus legacy `GEMINI_API_KEY` / `GEMINI_BACKUP_KEY_1` / `GEMINI_BACKUP_KEY_2`. The starting key rotates per call.
    - 401/403/429/`API_KEY_INVALID` → next key, same model. 503/timeout/cut-off → next model.

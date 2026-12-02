@@ -14,8 +14,8 @@ const professionDescriptions: Record<Profession, string> = {
     'voice-actor': 'Voice acting, voice-over work, narration, character voices, audiobooks',
     'video-editor': 'Video editing, motion graphics, VFX, post-production, color grading',
     writer: 'Writing, copywriting, content writing, technical writing, scriptwriting',
-    audio: 'Sound design, music composition, audio engineering, game audio, Foley',
-    qa: 'Quality assurance, testing, QA engineering, game testing, beta testing',
+    audio: 'Sound design, music composition/production, audio engineering, mixing, mastering, podcast editing/production, game audio, Foley',
+    qa: 'Software, web, app, or game quality assurance, QA engineering, bug reporting, playtesting, test automation (not manufacturing/factory/lab QC)',
     'virtual-assistant': 'Virtual assistance, administrative support, project management, data entry',
 };
 

@@ -18,13 +18,12 @@ export const config = {
     },
 
     // AI: free OpenRouter models via fnworks llm-proxy -> Gemini (key x model cascade) -> NVIDIA NIM.
-    // ernie kept 17/17 gigs, let in 1/33 junk on state/scorer-eval fresh.json (2026-11-15); particle-1 is its backup.
+    // ernie kept 17/17 gigs, let in 1/33 junk on state/scorer-eval fresh.json (2026-11-15); nemotron-3-ultra-550b is its backup (particle-1:free went paid-only 404).
     ai: {
         // First tier: fnworks llm-proxy (OpenAI-compatible) serving free OpenRouter models.
-        // gemma4:31b first: closest to Gemini in the 2026-10-09 benchmark; gpt-oss:120b behind it.
         proxyKey: process.env.LLM_PROXY_API_KEY || '',
         proxyUrl: `${(process.env.LLM_PROXY_BASE_URL || 'https://api.fnworks.dev/v1').trim().replace(/\/+$/, '')}/chat/completions`,
-        proxyModels: (process.env.LLM_PROXY_MODELS || 'openrouter/ernie-5.5-flash-preview:free,openrouter/particle-1:free')
+        proxyModels: (process.env.LLM_PROXY_MODELS || 'openrouter/ernie-5.5-flash-preview:free,openrouter/nemotron-3-ultra-550b-a55b:free')
             .split(',')
             .map((m) => m.trim())
             .filter(Boolean),
@@ -320,14 +319,16 @@ export const professions: Record<Profession, ProfessionConfig> = {
         name: 'Audio/Music',
         keywords: [
             // Direct terms
-            'sound designer', 'audio engineer',
-            'music composer', 'music producer',
-            'sound effects', 'sfx',
+            'sound designer', 'audio engineer', 'sound engineer',
+            'music composer', 'composer', 'music producer',
+            'mixing engineer', 'mastering engineer', 'audio mixing', 'mix and master',
+            'podcast editor', 'podcast editing', 'podcast producer', 'audio editor',
+            'sound effects', 'sfx', 'beatmaker',
 
             // Specializations
             'game audio', 'audio for games',
             'music for video', 'background music',
-            ' Foley artist', 'sound mixing',
+            'foley artist', 'sound mixing',
 
             // Tools
             'ableton', 'fl studio', 'logic pro',

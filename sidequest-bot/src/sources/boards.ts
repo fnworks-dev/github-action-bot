@@ -55,16 +55,51 @@ async function getOnce(url: string, headers: Record<string, string> = {}): Promi
     }
 }
 
+function networkRetryDelays(): number[] {
+    if (process.env.BOARDS_NETWORK_RETRY_MS !== undefined) {
+        const ms = Number(process.env.BOARDS_NETWORK_RETRY_MS);
+        return Number.isFinite(ms) && ms >= 0 ? [ms, ms] : [];
+    }
+    return [2000, 5000];
+}
+
+function withCause(error: unknown): unknown {
+    if (!(error instanceof Error)) return error;
+    const cause = (error as { cause?: unknown }).cause;
+    if (!cause) return error;
+    const c = cause as { code?: string; message?: string };
+    const detail = c.code && c.message ? `${c.code}: ${c.message}` : c.code || c.message || String(cause);
+    if (!detail || error.message.includes(detail)) return error;
+    return Object.assign(new Error(`${error.message} (${detail})`), {
+        cause,
+        status: (error as { status?: number }).status,
+    });
+}
+
 // A 429 that says when to come back gets one more try after that wait. Himalayas allows about 20 requests a minute without an
 // API key (measured 2026-11-17: Retry-After 16-19 s) and a run asks about 45 times: until then half of all runs lost the whole board.
+// Transient network drops (no HTTP status: undici socket reset, DNS/Wi-Fi blip, timeout) also get up to two retries with backoff.
 async function get(url: string, headers: Record<string, string> = {}): Promise<string> {
-    try {
-        return await getOnce(url, headers);
-    } catch (error) {
-        const after = (error as { retryAfter?: number }).retryAfter;
-        if (after === undefined || !(after <= 60)) throw error; // no wait named, a date, or a long block: the board fails this run
-        await new Promise((resolve) => setTimeout(resolve, (after + 1) * 1000));
-        return getOnce(url, headers);
+    const delays = networkRetryDelays();
+    let networkAttempt = 0;
+    let retried429 = false;
+    while (true) {
+        try {
+            return await getOnce(url, headers);
+        } catch (error) {
+            const { status, retryAfter } = error as { status?: number; retryAfter?: number };
+            if (!retried429 && retryAfter !== undefined && retryAfter <= 60) {
+                retried429 = true;
+                await new Promise((resolve) => setTimeout(resolve, (retryAfter + 1) * 1000));
+                continue;
+            }
+            if (status === undefined && networkAttempt < delays.length) {
+                const waitMs = delays[networkAttempt++];
+                if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
+                continue;
+            }
+            throw withCause(error);
+        }
     }
 }
 
@@ -157,6 +192,7 @@ const castingcall: Board = {
         const html = await get(post.sourceUrl);
         // Mature projects redirect to an age gate; its title was once stored as a job's ("Not Safe For Work - Mature Content")
         if (castingCallGate(html)) return { drop: 'NSFW or 18+ (Casting Call Club age gate)' };
+        if (castingCallProjectClosed(html)) return { drop: 'project closed' };
         const title = html.match(/<meta property="og:title" content="([^"]*)"/)?.[1];
         const roles = jobPostings(html);
         return {
@@ -756,6 +792,10 @@ async function pageGone(url: string): Promise<boolean> {
 
 /** Casting Call Club sends mature projects to its age gate (fetch follows the redirect and lands on it). */
 const castingCallGate = (html: string): boolean => /<title>\s*Not Safe For Work/i.test(html);
+/** Casting Call Club removes JobPosting LD+JSON once a project or all its roles close; check the closed banner and role badges. */
+const castingCallProjectClosed = (html: string): boolean => />\s*Project is closed\s*</i.test(html);
+const CCC_OPEN_ROLE = /bg-green-\d+[^>]*>\s*open\s*<\/div>/i;
+const CCC_CLOSED_ROLE = /bg-(?:red|gray)-\d+[^>]*>\s*(?:closed|cast)\s*<\/div>/i;
 
 function jobPostings(html: string): { title: string; description: string; validThrough?: string }[] {
     return [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
@@ -763,7 +803,7 @@ function jobPostings(html: string): { title: string; description: string; validT
         .filter((d) => d?.['@type'] === 'JobPosting');
 }
 
-/** Closed on Casting Call Club: deleted, behind the age gate, or every role past its deadline (JobPosting validThrough). */
+/** Closed on Casting Call Club: deleted, behind the age gate, marked closed, all role badges closed, or every LD+JSON role past its deadline. */
 export async function castingCallClosed(url: string, now = Date.now()): Promise<boolean> {
     let html: string;
     try {
@@ -772,11 +812,14 @@ export async function castingCallClosed(url: string, now = Date.now()): Promise<
         if (gone(error)) return true;
         throw error;
     }
-    if (castingCallGate(html)) return true;
+    if (castingCallGate(html) || castingCallProjectClosed(html)) return true;
     const roles = jobPostings(html);
-    if (!roles.length) throw new Error(`no roles on ${url} (page changed?)`);
-    const ends = roles.map((r) => Date.parse(r.validThrough ?? ''));
-    return ends.every((end) => Number.isFinite(end) && end < now);
+    if (roles.length) {
+        const ends = roles.map((r) => Date.parse(r.validThrough ?? ''));
+        return ends.every((end) => Number.isFinite(end) && end < now);
+    }
+    if (CCC_CLOSED_ROLE.test(html) && !CCC_OPEN_ROLE.test(html)) return true;
+    throw new Error(`no roles on ${url} (page changed?)`);
 }
 
 /** Dynamite Jobs answers 404 for a removed job; a live page's JobPosting ends at validThrough, 30 days after posting. */

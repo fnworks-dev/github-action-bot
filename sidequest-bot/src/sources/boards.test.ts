@@ -260,6 +260,9 @@ test('closed-job checks: YT Jobs status, Casting Call Club gate and deadlines, B
 
         const url = 'https://www.castingcall.club/projects/p1';
         reply('<title>Not Safe For Work - Mature Content | Casting Call Club</title>'); assert.equal(await castingCallClosed(url, now), true);
+        reply('<dd class="text-3xl font-extrabold text-red-500">Project is closed</dd>'); assert.equal(await castingCallClosed(url, now), true);
+        reply("<div class='bg-red-500'> closed </div><div class='bg-red-500'> closed </div>"); assert.equal(await castingCallClosed(url, now), true);
+        reply("<div class='bg-red-500'> closed </div><div class='bg-green-500'> open </div>"); await assert.rejects(castingCallClosed(url, now), /no roles/);
         reply(role('2026-11-01T12:00:00-08:00') + role('2026-11-02T00:00:00Z')); assert.equal(await castingCallClosed(url, now), true);
         reply(role('2026-11-01T12:00:00-08:00') + role('2026-12-01T00:00:00Z')); assert.equal(await castingCallClosed(url, now), false); // one role still open
         reply(role()); assert.equal(await castingCallClosed(url, now), false); // no deadline given
@@ -284,6 +287,31 @@ test('closed-job checks: YT Jobs status, Casting Call Club gate and deadlines, B
         assert.equal(await CLOSED_CHECKS.wordpressjobs!(page), false);
         assert.equal(replies.length, 0);
         reply('', 429); await assert.rejects(CLOSED_CHECKS.jobicy!(page), /HTTP 429/);
+
+        // transient network drops retry and recover; persistent drops surface the underlying cause
+        const prevRetry = process.env.BOARDS_NETWORK_RETRY_MS;
+        process.env.BOARDS_NETWORK_RETRY_MS = '0';
+        try {
+            let tries = 0;
+            globalThis.fetch = (async () => {
+                tries++;
+                if (tries === 1) throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'UND_ERR_SOCKET', message: 'other side closed' } });
+                return new Response('<html>');
+            }) as unknown as typeof fetch;
+            assert.equal(await CLOSED_CHECKS.jobicy!(page), false);
+            assert.equal(tries, 2);
+
+            let failTries = 0;
+            globalThis.fetch = (async () => {
+                failTries++;
+                throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNRESET', message: 'socket hang up' } });
+            }) as unknown as typeof fetch;
+            await assert.rejects(CLOSED_CHECKS.jobicy!(page), /fetch failed \(ECONNRESET: socket hang up\)/);
+            assert.equal(failTries, 3);
+        } finally {
+            if (prevRetry === undefined) delete process.env.BOARDS_NETWORK_RETRY_MS;
+            else process.env.BOARDS_NETWORK_RETRY_MS = prevRetry;
+        }
     } finally {
         globalThis.fetch = real;
     }
